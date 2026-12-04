@@ -16,11 +16,11 @@
 }:
 stdenvNoCC.mkDerivation rec {
   pname = "reachy-mini-desktop-app";
-  version = "0.9.38";
+  version = "0.9.39";
 
   src = fetchurl {
     url = "https://github.com/pollen-robotics/reachy-mini-desktop-app/releases/download/v${version}/Reachy.Mini.Control_${version}_amd64.deb";
-    hash = "sha256-pDhB+gRIbfN1ltMQO1NAzV/PpPlTgDmfjWmNI9PCUPw=";
+    hash = "sha256-k/x0ggGN/8Ep/50vOSwlt5dylvUCJDsg79TviR9M6T4=";
   };
 
   nativeBuildInputs = [
