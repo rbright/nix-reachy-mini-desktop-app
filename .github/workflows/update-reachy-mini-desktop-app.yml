@@ -10,7 +10,10 @@ on:
         required: false
         type: string
 
+# GITHUB_TOKEN events do not start new workflow runs, so the job dispatches CI on
+# the update branch and the release workflow on main itself (actions: write).
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -81,18 +84,6 @@ jobs:
           echo "update_required=true" >> "$GITHUB_OUTPUT"
           echo "Update required: ${current_version} -> ${latest_version}"
 
-      - name: Validate updater token
-        if: steps.detect.outputs.update_required == 'true'
-        shell: bash
-        env:
-          REACHY_MINI_DESKTOP_APP_UPDATER_TOKEN: ${{ secrets.REACHY_MINI_DESKTOP_APP_UPDATER_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [[ -z "${REACHY_MINI_DESKTOP_APP_UPDATER_TOKEN}" ]]; then
-            echo "REACHY_MINI_DESKTOP_APP_UPDATER_TOKEN secret is required to create PRs and enable auto-merge." >&2
-            exit 1
-          fi
-
       - name: Install Nix
         if: steps.detect.outputs.update_required == 'true'
         uses: cachix/install-nix-action@v31
@@ -136,7 +127,7 @@ jobs:
         id: cpr
         uses: peter-evans/create-pull-request@v6
         with:
-          token: ${{ secrets.REACHY_MINI_DESKTOP_APP_UPDATER_TOKEN }}
+          token: ${{ github.token }}
           commit-message: "chore(deps): update reachy-mini-desktop-app to v${{ steps.detect.outputs.latest_version }}"
           branch: automation/update-reachy-mini-desktop-app
           delete-branch: true
@@ -151,10 +142,45 @@ jobs:
             - `version`
             - `src.hash`
 
+      - name: Run CI on update branch
+        if: steps.cpr.outputs.pull-request-number != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.cpr.outputs.pull-request-branch }}
+        run: |
+          set -euo pipefail
+          gh workflow run ci.yml --repo "${GITHUB_REPOSITORY}" --ref "${BRANCH}"
+
       - name: Enable auto-merge
         if: steps.cpr.outputs.pull-request-number != ''
         uses: peter-evans/enable-pull-request-automerge@v3
         with:
-          token: ${{ secrets.REACHY_MINI_DESKTOP_APP_UPDATER_TOKEN }}
+          token: ${{ github.token }}
           pull-request-number: ${{ steps.cpr.outputs.pull-request-number }}
           merge-method: squash
+
+      - name: Release merged update
+        if: steps.cpr.outputs.pull-request-number != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}
+        run: |
+          set -euo pipefail
+
+          for _ in $(seq 1 60); do
+            state="$(gh pr view "${PR_NUMBER}" --repo "${GITHUB_REPOSITORY}" --json state --jq .state)"
+            if [[ "${state}" == "MERGED" ]]; then
+              gh workflow run release-reachy-mini-desktop-app.yml --repo "${GITHUB_REPOSITORY}" --ref main
+              exit 0
+            fi
+            if [[ "${state}" == "CLOSED" ]]; then
+              echo "PR #${PR_NUMBER} was closed without merge." >&2
+              exit 1
+            fi
+            sleep 15
+          done
+
+          echo "PR #${PR_NUMBER} did not merge within 15 minutes; release not dispatched." >&2
+          exit 1
