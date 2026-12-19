@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - package.nix
+  # The updater dispatches this after its GITHUB_TOKEN merge, which raises no push run.
+  # Without event.before, the version is treated as new; the existing-release check keeps it idempotent.
+  workflow_dispatch:
 
 permissions:
   contents: write

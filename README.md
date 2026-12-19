@@ -57,17 +57,15 @@ Workflow: `.github/workflows/update-reachy-mini-desktop-app.yml`
 - Runs every 6 hours and on manual dispatch.
 - Detects the latest stable upstream tag from `pollen-robotics/reachy-mini-desktop-app`.
 - If newer than `package.nix`, runs `scripts/update-package.sh` and opens/updates a PR.
+- Dispatches CI (`ci.yml`) on the update branch, because pushes made with `GITHUB_TOKEN` do not start workflow runs.
 - Enables auto-merge (`squash`) for that PR.
+- After the PR merges, dispatches the release workflow on `main` for the same reason.
 
 ### One-time repository setup
 
-1. Add repo secret `REACHY_MINI_DESKTOP_APP_UPDATER_TOKEN` (fine-grained PAT scoped to this repo):
-   - **Contents**: Read and write
-   - **Pull requests**: Read and write
-2. In repository settings → **Actions → General**:
-   - Set workflow permissions to **Read and write permissions**.
-   - Enable **Allow GitHub Actions to create and approve pull requests**.
-3. Ensure branch protection/required checks allow auto-merge after CI passes.
+The workflow uses only the workflow `GITHUB_TOKEN`; no secret is required.
+
+In repository settings → **Actions → General**, enable **Allow GitHub Actions to create and approve pull requests**.
 
 Manual trigger:
 
@@ -78,7 +76,7 @@ Manual trigger:
 
 Workflow: `.github/workflows/release-reachy-mini-desktop-app.yml`
 
-- Runs on pushes to `main` when `package.nix` changes.
+- Runs on pushes to `main` when `package.nix` changes, and on dispatch from the updater after its PR merges.
 - Compares previous and current `package.nix` `version` values.
 - Creates a GitHub release + tag named `v<version>` only when the packaged version changes.
 - Skips docs-only merges and other changes that do not modify `package.nix` version.
