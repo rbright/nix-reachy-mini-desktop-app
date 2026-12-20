@@ -1,0 +1,4 @@
+title = "nix-reachy-mini-desktop-app gitleaks"
+
+[extend]
+useDefault = true

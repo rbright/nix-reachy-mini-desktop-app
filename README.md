@@ -92,6 +92,9 @@ just --list
 # full local validation gate
 just check
 
+# scan the tree and Git history for secrets (also in just check, CI, and pre-commit)
+just gitleaks
+
 # build
 just build
 ```
