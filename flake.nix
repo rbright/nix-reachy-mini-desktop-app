@@ -51,6 +51,7 @@
             pkgs.bash
             pkgs.deadnix
             pkgs.git
+            pkgs.gitleaks
             pkgs.jq
             pkgs.just
             pkgs.nix
