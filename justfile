@@ -36,9 +36,9 @@ precommit-install:
 precommit-run:
     nix develop '{{ tooling_flake }}' -c prek run --all-files
 
-# Scan the tree and Git history for secrets.
+# Scan the Git history for secrets. HEAD's history holds every committed line,
+# and a `gitleaks dir` scan would also read ignored local files such as .direnv/.
 gitleaks:
-    nix develop '{{ tooling_flake }}' -c gitleaks dir --config .gitleaks.toml --no-banner --redact .
     nix develop '{{ tooling_flake }}' -c gitleaks git --config .gitleaks.toml --no-banner --redact --log-opts="HEAD" .
 
 # Build package.
